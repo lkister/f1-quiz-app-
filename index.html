@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz – panel odpowiedzi</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #273449;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+    --easy: #22c55e;
+    --medium: #f59e0b;
+    --hard: #ef4444;
+    --accent: #3b82f6;
+    --ok: #22c55e;
+    --bad: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  h1 {
+    font-size: 1.6rem;
+    margin: 0 0 4px;
+  }
+  .subtitle { color: var(--muted); margin: 0 0 24px; }
+
+  .scoreboard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat {
+    flex: 1 1 120px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat .value { font-size: 1.8rem; font-weight: 700; }
+  .stat .label { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .stat.total .value { color: var(--accent); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  .card h2 { margin: 0 0 16px; font-size: 1.1rem; }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-size: .85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type="number"], input[type="text"], textarea, select {
+    width: 100%;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 1rem;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .segmented { display: flex; gap: 8px; flex-wrap: wrap; }
+  .segmented button {
+    flex: 1 1 auto;
+    background: var(--card-2);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: .95rem;
+    transition: .15s;
+  }
+  .segmented button small { display: block; color: var(--muted); font-size: .75rem; }
+  .segmented button.active { border-color: var(--accent); }
+  .segmented button[data-cat="easy"].active { border-color: var(--easy); }
+  .segmented button[data-cat="medium"].active { border-color: var(--medium); }
+  .segmented button[data-cat="hard"].active { border-color: var(--hard); }
+
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .row > .field { flex: 1 1 140px; }
+
+  .abc-options { display: flex; gap: 8px; }
+  .abc-options button {
+    flex: 1;
+    background: var(--card-2);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .abc-options button.active { border-color: var(--accent); background: #1e3a5f; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 1rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn-ok { background: var(--ok); color: #04220f; }
+  .btn-bad { background: var(--bad); color: #2a0606; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 8px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: .9rem; }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+  .pill.easy { background: rgba(34,197,94,.15); color: var(--easy); }
+  .pill.medium { background: rgba(245,158,11,.15); color: var(--medium); }
+  .pill.hard { background: rgba(239,68,68,.15); color: var(--hard); }
+  .mark-ok { color: var(--ok); font-weight: 700; }
+  .mark-bad { color: var(--bad); font-weight: 700; }
+  .empty { color: var(--muted); text-align: center; padding: 24px; }
+  .del {
+    background: transparent; border: none; color: var(--muted);
+    cursor: pointer; font-size: 1rem; padding: 2px 6px;
+  }
+  .del:hover { color: var(--bad); }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .answer-cell { max-width: 220px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏁 Quiz – panel odpowiedzi</h1>
+  <p class="subtitle">Wpisz numer pytania, wybierz kategorię i podaj odpowiedź. Punkty naliczają się za poprawne odpowiedzi.</p>
+
+  <div class="scoreboard">
+    <div class="stat total">
+      <div class="value" id="statScore">0</div>
+      <div class="label">Punkty</div>
+    </div>
+    <div class="stat">
+      <div class="value" id="statCorrect">0</div>
+      <div class="label">Poprawne</div>
+    </div>
+    <div class="stat">
+      <div class="value" id="statCount">0</div>
+      <div class="label">Odpowiedzi</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Nowa odpowiedź</h2>
+    <form id="quizForm">
+      <div class="row">
+        <div class="field">
+          <label for="qnum">Numer pytania</label>
+          <input type="number" id="qnum" min="1" step="1" placeholder="np. 1" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Kategoria</label>
+        <div class="segmented" id="catGroup">
+          <button type="button" data-cat="easy" data-points="1">Łatwe <small>1 pkt</small></button>
+          <button type="button" data-cat="medium" data-points="3">Średnie <small>3 pkt</small></button>
+          <button type="button" data-cat="hard" data-points="5">Trudne <small>5 pkt</small></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Typ odpowiedzi</label>
+        <div class="segmented" id="typeGroup">
+          <button type="button" data-type="abc" class="active">ABC</button>
+          <button type="button" data-type="open">Otwarta</button>
+        </div>
+      </div>
+
+      <div class="field" id="abcField">
+        <label>Odpowiedź (ABC)</label>
+        <div class="abc-options" id="abcGroup">
+          <button type="button" data-abc="A">A</button>
+          <button type="button" data-abc="B">B</button>
+          <button type="button" data-abc="C">C</button>
+        </div>
+      </div>
+
+      <div class="field" id="openField" style="display:none;">
+        <label for="openAnswer">Odpowiedź (otwarta)</label>
+        <textarea id="openAnswer" placeholder="Wpisz odpowiedź..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-ok" name="result" value="correct">✔ Poprawna (+pkt)</button>
+        <button type="submit" class="btn btn-bad" name="result" value="wrong">✗ Błędna (0 pkt)</button>
+      </div>
+      <p class="hint">„Poprawna” dodaje punkty kategorii, „Błędna” zapisuje odpowiedź z zerem punktów.</p>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <h2 style="margin:0;">Historia odpowiedzi</h2>
+      <button class="btn btn-ghost" id="clearBtn" style="padding:6px 12px;font-size:.85rem;">Wyczyść</button>
+    </div>
+    <div id="historyWrap">
+      <p class="empty" id="emptyMsg">Brak odpowiedzi. Dodaj pierwszą powyżej.</p>
+      <table id="historyTable" style="display:none;">
+        <thead>
+          <tr><th>#</th><th>Nr</th><th>Kategoria</th><th>Typ</th><th>Odpowiedź</th><th>Wynik</th><th>Pkt</th><th></th></tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "quizAnswers.v1";
+  var state = {
+    category: null,      // "easy" | "medium" | "hard"
+    points: 0,
+    type: "abc",         // "abc" | "open"
+    abc: null,           // "A" | "B" | "C"
+    entries: load()
+  };
+
+  var CAT_LABEL = { easy: "Łatwe", medium: "Średnie", hard: "Trudne" };
+  var CAT_POINTS = { easy: 1, medium: 3, hard: 5 };
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.entries)); } catch (e) {}
+  }
+
+  // --- Category selection ---
+  var catGroup = document.getElementById("catGroup");
+  catGroup.addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+    Array.prototype.forEach.call(catGroup.children, function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.category = btn.dataset.cat;
+    state.points = parseInt(btn.dataset.points, 10);
+  });
+
+  // --- Answer type selection ---
+  var typeGroup = document.getElementById("typeGroup");
+  var abcField = document.getElementById("abcField");
+  var openField = document.getElementById("openField");
+  typeGroup.addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+    Array.prototype.forEach.call(typeGroup.children, function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.type = btn.dataset.type;
+    if (state.type === "abc") {
+      abcField.style.display = "";
+      openField.style.display = "none";
+    } else {
+      abcField.style.display = "none";
+      openField.style.display = "";
+    }
+  });
+
+  // --- ABC selection ---
+  var abcGroup = document.getElementById("abcGroup");
+  abcGroup.addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+    Array.prototype.forEach.call(abcGroup.children, function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.abc = btn.dataset.abc;
+  });
+
+  // --- Submit ---
+  var form = document.getElementById("quizForm");
+  var qnum = document.getElementById("qnum");
+  var openAnswer = document.getElementById("openAnswer");
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var result = (e.submitter && e.submitter.value) || "correct";
+
+    if (!qnum.value) { qnum.focus(); return; }
+    if (!state.category) { alert("Wybierz kategorię pytania."); return; }
+
+    var answer;
+    if (state.type === "abc") {
+      if (!state.abc) { alert("Wybierz odpowiedź A, B lub C."); return; }
+      answer = state.abc;
+    } else {
+      answer = openAnswer.value.trim();
+      if (!answer) { alert("Wpisz treść odpowiedzi."); return; }
+    }
+
+    var correct = result === "correct";
+    state.entries.unshift({
+      id: Date.now(),
+      qnum: parseInt(qnum.value, 10),
+      category: state.category,
+      points: correct ? state.points : 0,
+      maxPoints: state.points,
+      type: state.type,
+      answer: answer,
+      correct: correct
+    });
+    save();
+    render();
+    resetForm();
+  });
+
+  function resetForm() {
+    qnum.value = "";
+    openAnswer.value = "";
+    state.abc = null;
+    Array.prototype.forEach.call(abcGroup.children, function (b) { b.classList.remove("active"); });
+    qnum.focus();
+  }
+
+  // --- History delete / clear ---
+  document.getElementById("historyBody").addEventListener("click", function (e) {
+    var btn = e.target.closest(".del");
+    if (!btn) return;
+    var id = parseInt(btn.dataset.id, 10);
+    state.entries = state.entries.filter(function (en) { return en.id !== id; });
+    save();
+    render();
+  });
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    if (!state.entries.length) return;
+    if (confirm("Usunąć całą historię odpowiedzi?")) {
+      state.entries = [];
+      save();
+      render();
+    }
+  });
+
+  // --- Render ---
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function render() {
+    var score = 0, correct = 0;
+    state.entries.forEach(function (en) {
+      score += en.points;
+      if (en.correct) correct++;
+    });
+    document.getElementById("statScore").textContent = score;
+    document.getElementById("statCorrect").textContent = correct;
+    document.getElementById("statCount").textContent = state.entries.length;
+
+    var table = document.getElementById("historyTable");
+    var empty = document.getElementById("emptyMsg");
+    var body = document.getElementById("historyBody");
+
+    if (!state.entries.length) {
+      table.style.display = "none";
+      empty.style.display = "";
+      body.innerHTML = "";
+      return;
+    }
+    table.style.display = "";
+    empty.style.display = "none";
+
+    body.innerHTML = state.entries.map(function (en, i) {
+      var mark = en.correct
+        ? '<span class="mark-ok">✔</span>'
+        : '<span class="mark-bad">✗</span>';
+      return '<tr>' +
+        '<td>' + (state.entries.length - i) + '</td>' +
+        '<td>' + en.qnum + '</td>' +
+        '<td><span class="pill ' + en.category + '">' + CAT_LABEL[en.category] + '</span></td>' +
+        '<td>' + (en.type === "abc" ? "ABC" : "Otwarta") + '</td>' +
+        '<td class="answer-cell">' + escapeHtml(en.answer) + '</td>' +
+        '<td>' + mark + '</td>' +
+        '<td>' + en.points + '/' + en.maxPoints + '</td>' +
+        '<td><button class="del" data-id="' + en.id + '" title="Usuń">🗑</button></td>' +
+        '</tr>';
+    }).join("");
+  }
+
+  render();
+  qnum.focus();
+})();
+</script>
+</body>
+</html>
